@@ -1,0 +1,666 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Un viaje para volver a verte 💗</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Trebuchet MS', sans-serif;
+  background: linear-gradient(135deg,#f3e6fa,#fce3ec,#dff1fa);
+  color: #705c82;
+  text-align: center;
+}
+
+header {
+  padding: 18px 10px 8px;
+}
+
+h1 {
+  color: #9876b5;
+  margin: 5px;
+  font-size: 28px;
+}
+
+header p {
+  color: #9b87a8;
+}
+
+.game {
+  width: 94%;
+  max-width: 950px;
+  margin: 10px auto 25px;
+  padding: 12px;
+  border-radius: 25px;
+  background: #fffaff;
+  box-shadow: 0 8px 30px #aa8cba35;
+}
+
+canvas {
+  width: 100%;
+  display: block;
+  border-radius: 18px;
+  background: #c9e9f8;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-around;
+  padding: 12px;
+  font-weight: bold;
+  color: #9876b5;
+}
+
+button {
+  border: 0;
+  padding: 12px 22px;
+  margin: 6px;
+  border-radius: 30px;
+  background: #c9a9e6;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+  font-weight: bold;
+  box-shadow: 0 4px 8px #9876b533;
+}
+
+button:hover {
+  background: #a98bc9;
+}
+
+.message {
+  color: #a47eaa;
+  min-height: 28px;
+  font-weight: bold;
+  padding: 8px;
+  line-height: 1.6;
+}
+
+footer {
+  padding: 10px;
+  font-size: 12px;
+  color: #a58cae;
+}
+
+#letter {
+  display: none;
+  padding: 22px;
+  margin: 15px 5px;
+  background: #fff0f6;
+  border-radius: 20px;
+  color: #916c91;
+  line-height: 1.8;
+  animation: appear 1s ease;
+}
+
+#letter h2 {
+  color: #a16b9f;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>✈️ Un viaje para volver a verte</h1>
+  <p>Una pequeña aventura para Ale, hecha con cariño por Becca ♡</p>
+</header>
+
+<div class="game">
+
+  <div class="stats">
+    <span>⭐ Estrellas: <span id="score">0</span></span>
+    <span>☁️ Viaje: <span id="progress">0</span>%</span>
+  </div>
+
+  <canvas id="canvas" width="900" height="500"></canvas>
+
+  <div>
+    <button onclick="startGame()">Comenzar aventura ♡</button>
+    <button onclick="move(-1)">⬆️</button>
+    <button onclick="move(1)">⬇️</button>
+  </div>
+
+  <p class="message" id="message">
+    Hay alguien esperando al final de este viaje... 💗
+  </p>
+
+  <div id="letter">
+    <h2>♡ Bienvenido de vuelta, Ale ♡</h2>
+    <p>
+      Puedes recorrer el mundo entero, descubrir nuevos lugares
+      y vivir miles de aventuras, pero recuerda que aquí hay
+      alguien que siempre estará feliz de verte regresar.
+    </p>
+    <p>
+      No importa qué tan lejos estés, siempre habrá un lugar
+      especial para ti.
+    </p>
+    <h3>Con muchísimo cariño, Becca 💗</h3>
+    <p>Este pequeño mundo fue creado especialmente para ti.</p>
+  </div>
+
+  <footer>Hecho con mucho cariño por Becca ♡</footer>
+</div>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const W = 900;
+const H = 500;
+
+let mode = "intro";
+let plane = {x:160,y:245};
+let stars = [];
+let clouds = [];
+let score = 0;
+let progress = 0;
+let frame = 0;
+let animation = 0;
+
+const scoreBox = document.getElementById("score");
+const progressBox = document.getElementById("progress");
+const message = document.getElementById("message");
+
+function rounded(x,y,w,h,r,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fill();
+}
+
+function heart(x,y,size,color) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(size/30,size/30);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0,10);
+  ctx.bezierCurveTo(-35,-12,-25,-32,0,-12);
+  ctx.bezierCurveTo(25,-32,35,-12,0,10);
+  ctx.fill();
+  ctx.restore();
+}
+
+function cloud(x,y,s=1) {
+  ctx.fillStyle = "rgba(255,255,255,.9)";
+  ctx.beginPath();
+  ctx.arc(x,y,25*s,0,Math.PI*2);
+  ctx.arc(x+28*s,y-15*s,32*s,0,Math.PI*2);
+  ctx.arc(x+62*s,y,26*s,0,Math.PI*2);
+  ctx.arc(x+35*s,y+10*s,25*s,0,Math.PI*2);
+  ctx.fill();
+}
+
+function background() {
+  let g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#a9d7f3");
+  g.addColorStop(.65,"#d8e6fa");
+  g.addColorStop(1,"#fce4ed");
+
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,W,H);
+
+  ctx.fillStyle = "#fff1c8";
+  ctx.beginPath();
+  ctx.arc(755,85,43,0,Math.PI*2);
+  ctx.fill();
+
+  cloud(120,100,1);
+  cloud(430,390,.8);
+  cloud(720,300,1);
+}
+
+function drawStar(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.fillStyle = "#ffdc85";
+  ctx.beginPath();
+
+  for(let i=0;i<10;i++) {
+    let r = i%2===0 ? 13 : 6;
+    let a = i*Math.PI/5-Math.PI/2;
+
+    if(i===0) {
+      ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+    } else {
+      ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+    }
+  }
+
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function airplane(x,y) {
+  ctx.save();
+  ctx.translate(x,y);
+
+  // Alas
+  ctx.fillStyle = "#a98acb";
+  ctx.beginPath();
+  ctx.moveTo(-15,-8);
+  ctx.lineTo(-45,-63);
+  ctx.lineTo(35,-12);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-15,12);
+  ctx.lineTo(-43,50);
+  ctx.lineTo(35,12);
+  ctx.fill();
+
+  // Cuerpo del avión
+  ctx.fillStyle = "#fffdfd";
+  ctx.beginPath();
+  ctx.ellipse(0,0,76,24,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Cola
+  ctx.fillStyle = "#c5a3df";
+  ctx.beginPath();
+  ctx.moveTo(-60,-12);
+  ctx.lineTo(-85,-38);
+  ctx.lineTo(-78,12);
+  ctx.fill();
+
+  // Ventanas
+  for(let i=0;i<4;i++) {
+    ctx.fillStyle = "#8ccce8";
+    ctx.beginPath();
+    ctx.arc(-40+i*19,0,6,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  // Ventana de Ale
+  ctx.fillStyle = "#8ccce8";
+  ctx.beginPath();
+  ctx.arc(43,-5,14,0,Math.PI*2);
+  ctx.fill();
+
+  // Cara de Ale
+  ctx.fillStyle = "#e9b995";
+  ctx.beginPath();
+  ctx.arc(43,-8,10,0,Math.PI*2);
+  ctx.fill();
+
+  // Cabello
+  ctx.fillStyle = "#49382e";
+  ctx.beginPath();
+  ctx.arc(43,-12,10,Math.PI,Math.PI*2);
+  ctx.fill();
+
+  // Lentes
+  ctx.strokeStyle = "#443b4a";
+  ctx.lineWidth = 1.8;
+  ctx.strokeRect(35,-10,7,6);
+  ctx.strokeRect(44,-10,7,6);
+
+  ctx.restore();
+}
+
+function drawBoy(x,y,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+
+  // Piernas
+  ctx.strokeStyle = "#e5b394";
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(-10,30);
+  ctx.lineTo(-12,68);
+  ctx.moveTo(10,30);
+  ctx.lineTo(12,68);
+  ctx.stroke();
+
+  // Zapatos
+  rounded(-25,64,20,10,5,"#6d6380");
+  rounded(5,64,20,10,5,"#6d6380");
+
+  // Cuerpo
+  rounded(-20,-25,40,62,12,"#8ba8c8");
+
+  // Brazos
+  ctx.strokeStyle = "#e5b394";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(-18,-17);
+  ctx.lineTo(-39,15);
+  ctx.moveTo(18,-17);
+  ctx.lineTo(39,15);
+  ctx.stroke();
+
+  // Cabello
+  ctx.fillStyle = "#49352f";
+  ctx.beginPath();
+  ctx.arc(0,-46,25,Math.PI,Math.PI*2);
+  ctx.fill();
+
+  // Cara
+  ctx.fillStyle = "#efc19f";
+  ctx.beginPath();
+  ctx.arc(0,-42,22,0,Math.PI*2);
+  ctx.fill();
+
+  // Cabello superior
+  ctx.fillStyle = "#49352f";
+  ctx.beginPath();
+  ctx.arc(-3,-54,20,Math.PI,Math.PI*2);
+  ctx.fill();
+
+  // Lentes
+  ctx.strokeStyle = "#453b4a";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(-17,-47,14,11);
+  ctx.strokeRect(3,-47,14,11);
+  ctx.beginPath();
+  ctx.moveTo(-3,-42);
+  ctx.lineTo(3,-42);
+  ctx.stroke();
+
+  // Sonrisa
+  ctx.strokeStyle = "#a96e68";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0,-33,6,.2,Math.PI-.2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawGirl(x,y,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+
+  // Piernas
+  ctx.strokeStyle = "#e9b999";
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(-10,35);
+  ctx.lineTo(-12,70);
+  ctx.moveTo(10,35);
+  ctx.lineTo(12,70);
+  ctx.stroke();
+
+  // Zapatos
+  rounded(-24,66,20,10,5,"#b58aab");
+  rounded(5,66,20,10,5,"#b58aab");
+
+  // Cabello detrás
+  ctx.fillStyle = "#79503a";
+  ctx.beginPath();
+  ctx.ellipse(0,-48,28,39,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Vestido
+  ctx.fillStyle = "#e8a9c9";
+  ctx.beginPath();
+  ctx.moveTo(-17,-27);
+  ctx.lineTo(17,-27);
+  ctx.lineTo(30,38);
+  ctx.lineTo(-30,38);
+  ctx.closePath();
+  ctx.fill();
+
+  // Brazos
+  ctx.strokeStyle = "#e9b999";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(-15,-19);
+  ctx.lineTo(-42,-2);
+  ctx.moveTo(15,-19);
+  ctx.lineTo(42,-2);
+  ctx.stroke();
+
+  // Cara
+  ctx.fillStyle = "#f0c2a4";
+  ctx.beginPath();
+  ctx.arc(0,-49,22,0,Math.PI*2);
+  ctx.fill();
+
+  // Cabello
+  ctx.fillStyle = "#79503a";
+  ctx.beginPath();
+  ctx.arc(0,-59,23,Math.PI,Math.PI*2);
+  ctx.fill();
+
+  rounded(-25,-58,9,43,5,"#79503a");
+  rounded(16,-58,9,43,5,"#79503a");
+
+  // Ojos
+  ctx.fillStyle = "#493a38";
+  ctx.beginPath();
+  ctx.arc(-8,-50,2.3,0,Math.PI*2);
+  ctx.arc(8,-50,2.3,0,Math.PI*2);
+  ctx.fill();
+
+  // Sonrisa
+  ctx.strokeStyle = "#b77879";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0,-43,7,.2,Math.PI-.2);
+  ctx.stroke();
+
+  // Mejillas
+  ctx.fillStyle = "#e9a2a4";
+  ctx.globalAlpha = .45;
+  ctx.beginPath();
+  ctx.arc(-15,-43,5,0,Math.PI*2);
+  ctx.arc(15,-43,5,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function startGame() {
+  mode = "playing";
+
+  document.getElementById("letter").style.display = "none";
+
+  score = 0;
+  progress = 0;
+  frame = 0;
+  plane = {x:160,y:245};
+  stars = [];
+  clouds = [];
+  animation = 0;
+
+  scoreBox.textContent = 0;
+  progressBox.textContent = 0;
+
+  message.textContent =
+    "¡El viaje ha comenzado, Ale! Recoge estrellitas ♡";
+
+  requestAnimationFrame(loop);
+}
+
+function move(direction) {
+  if(mode !== "playing") return;
+
+  plane.y += direction*35;
+  plane.y = Math.max(90,Math.min(410,plane.y));
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowUp") move(-1);
+  if(e.key==="ArrowDown") move(1);
+});
+
+function loop() {
+  if(mode !== "playing") return;
+
+  frame++;
+  progress += 0.045;
+
+  background();
+
+  if(frame%55===0) {
+    stars.push({
+      x:950,
+      y:90+Math.random()*310
+    });
+  }
+
+  stars.forEach((s,i)=>{
+    s.x -= 3;
+    drawStar(s.x,s.y);
+
+    if(Math.hypot(s.x-plane.x,s.y-plane.y)<48) {
+      stars.splice(i,1);
+      score++;
+      scoreBox.textContent = score;
+    }
+  });
+
+  stars = stars.filter(s=>s.x>-30);
+
+  if(frame%100===0) {
+    clouds.push({
+      x:950,
+      y:100+Math.random()*280
+    });
+  }
+
+  clouds.forEach(c=>{
+    c.x -= 2;
+    cloud(c.x,c.y,.65);
+  });
+
+  clouds = clouds.filter(c=>c.x>-100);
+
+  airplane(plane.x,plane.y);
+
+  if(frame%90<45) {
+    heart(320,160,17,"#f5b9d2");
+  }
+
+  progressBox.textContent =
+    Math.min(100,Math.floor(progress));
+
+  if(progress>=100) {
+    mode = "ending";
+    animation = 0;
+    reunion();
+    return;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+function reunion() {
+  animation++;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Atardecer
+  let g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#b6c7eb");
+  g.addColorStop(.55,"#f5c9d9");
+  g.addColorStop(1,"#ffe6d5");
+
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,W,H);
+
+  // Sol
+  ctx.fillStyle = "#ffeab8";
+  ctx.beginPath();
+  ctx.arc(730,105,55,0,Math.PI*2);
+  ctx.fill();
+
+  cloud(110,110,.8);
+  cloud(790,220,.8);
+
+  // Aeropuerto
+  rounded(50,240,800,155,15,"#f9f2f4");
+  rounded(85,270,730,95,8,"#b9d8e6");
+
+  // Ventanas
+  for(let i=0;i<8;i++) {
+    rounded(105+i*88,280,65,75,5,"#eaf5fa");
+  }
+
+  // Piso
+  ctx.fillStyle = "#e9c7d6";
+  ctx.fillRect(0,395,W,105);
+
+  ctx.strokeStyle = "#fff7fa";
+  ctx.lineWidth = 4;
+  ctx.setLineDash([20,15]);
+  ctx.beginPath();
+  ctx.moveTo(0,440);
+  ctx.lineTo(W,440);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Avión al fondo
+  ctx.globalAlpha = .75;
+  airplane(150,225);
+  ctx.globalAlpha = 1;
+
+  // Los personajes se acercan
+  let approach = Math.min(1,animation/110);
+
+  let boyX = 430+approach*35;
+  let girlX = 570-approach*35;
+
+  drawBoy(boyX,345,1.05);
+  drawGirl(girlX,345,1.05);
+
+  // Corazones
+  for(let i=0;i<5;i++) {
+    let y = 185+Math.sin(animation*.07+i)*12;
+    heart(450+i*18,y,15+i%2*8,"#f7a8c8");
+  }
+
+  text("¡BIENVENIDO DE VUELTA, ALE!",450,65,30,"#896a9f");
+
+  if(approach>=1) {
+    heart(450,135,40,"#ffffff");
+    text("Becca te estaba esperando ♡",450,465,27,"#956b93");
+
+    if(animation===111) {
+      message.textContent =
+        "¡Ale ha llegado! Becca por fin puede volver a verte. 💗";
+      document.getElementById("letter").style.display = "block";
+    }
+  } else {
+    text("Alguien está esperando por ti...",450,465,23,"#956b93");
+  }
+
+  requestAnimationFrame(reunion);
+}
+
+function text(t,x,y,size,color) {
+  ctx.font = `bold ${size}px Trebuchet MS`;
+  ctx.textAlign = "center";
+  ctx.fillStyle = color;
+  ctx.fillText(t,x,y);
+}
+
+</script>
+
+</body>
+</html>
